@@ -32,6 +32,13 @@ const defaultConfig = {
         { x: 500, y: 300, strength: 0.12 },
         { x: 650, y: 150, strength: 0.08 },
         { x: 350, y: 450, strength: 0.14 }
+    ],
+    startingPoints: [
+        { x: 100, y: 100, angle: 0 },
+        { x: 700, y: 500, angle: Math.PI }
+    ],
+    repulsionPoints: [
+        { x: 400, y: 300, strength: 0.15, radius: 100 }
     ]
 };
 
@@ -50,6 +57,12 @@ document.addEventListener('DOMContentLoaded', init);
 function init() {
     // Set up attraction points UI
     initAttractionPoints();
+    
+    // Set up starting points UI
+    initStartingPoints();
+    
+    // Set up repulsion points UI
+    initRepulsionPoints();
     
     // Set up event listeners for UI controls
     setupEventListeners();
@@ -179,6 +192,287 @@ function updateAttractionPoints() {
     }
 }
 
+// Initialize starting points UI
+function initStartingPoints() {
+    const container = document.getElementById('starting-points-container');
+    if (!container) {
+        console.warn('Starting points container not found');
+        return;
+    }
+    
+    container.innerHTML = '';
+    
+    defaultConfig.startingPoints.forEach((point, index) => {
+        addStartingPointUI(point, index);
+    });
+    
+    const addButton = document.getElementById('add-starting-point');
+    if (addButton) {
+        addButton.addEventListener('click', () => {
+            const newPoint = {
+                x: Math.floor(config.width / 2),
+                y: Math.floor(config.height / 2),
+                angle: Math.random() * Math.PI * 2
+            };
+            
+            addStartingPointUI(newPoint);
+            updateStartingPoints();
+        });
+    }
+}
+
+// Add a new starting point to the UI
+function addStartingPointUI(point, index) {
+    const container = document.getElementById('starting-points-container');
+    if (!container) {
+        console.warn('Starting points container not found');
+        return;
+    }
+    
+    const pointId = index !== undefined ? index : container.children.length;
+    
+    const pointElement = document.createElement('div');
+    pointElement.className = 'starting-point';
+    pointElement.dataset.index = pointId;
+    
+    pointElement.innerHTML = `
+        <div class="point-controls">
+            <div class="param-row">
+                <div class="param-label">X</div>
+                <div class="param-control">
+                    <input type="range" class="point-x" min="0" max="${config.width || defaultConfig.width}" value="${point.x}">
+                    <div class="param-value">${point.x}</div>
+                </div>
+            </div>
+            <div class="param-row">
+                <div class="param-label">Y</div>
+                <div class="param-control">
+                    <input type="range" class="point-y" min="0" max="${config.height || defaultConfig.height}" value="${point.y}">
+                    <div class="param-value">${point.y}</div>
+                </div>
+            </div>
+            <div class="param-row">
+                <div class="param-label">Angle (degrees)</div>
+                <div class="param-control">
+                    <input type="range" class="point-angle" min="0" max="360" step="1" value="${Math.round(point.angle * 180 / Math.PI)}">
+                    <div class="param-value">${Math.round(point.angle * 180 / Math.PI)}</div>
+                </div>
+            </div>
+        </div>
+        <div class="point-actions">
+            <button class="remove-point">Remove</button>
+        </div>
+    `;
+    
+    container.appendChild(pointElement);
+    
+    // Add event listeners for this point's controls
+    const xInput = pointElement.querySelector('.point-x');
+    const yInput = pointElement.querySelector('.point-y');
+    const angleInput = pointElement.querySelector('.point-angle');
+    const xValue = xInput.nextElementSibling;
+    const yValue = yInput.nextElementSibling;
+    const angleValue = angleInput.nextElementSibling;
+    
+    // Update values on input
+    xInput.addEventListener('input', () => {
+        xValue.textContent = xInput.value;
+        updateStartingPoints();
+    });
+    
+    yInput.addEventListener('input', () => {
+        yValue.textContent = yInput.value;
+        updateStartingPoints();
+    });
+    
+    angleInput.addEventListener('input', () => {
+        angleValue.textContent = angleInput.value;
+        updateStartingPoints();
+    });
+    
+    // Remove point button
+    pointElement.querySelector('.remove-point').addEventListener('click', () => {
+        container.removeChild(pointElement);
+        updateStartingPoints();
+    });
+}
+
+// Update the starting points configuration from UI
+function updateStartingPoints() {
+    const points = [];
+    const pointElements = document.querySelectorAll('.starting-point');
+    
+    pointElements.forEach(element => {
+        const xInput = element.querySelector('.point-x');
+        const yInput = element.querySelector('.point-y');
+        const angleInput = element.querySelector('.point-angle');
+        
+        if (xInput && yInput && angleInput) {
+            const x = parseInt(xInput.value);
+            const y = parseInt(yInput.value);
+            const angle = parseFloat(angleInput.value) * Math.PI / 180;
+            
+            points.push({ x, y, angle });
+        }
+    });
+    
+    config.startingPoints = points;
+    
+    // If we're not generating, update the SVG preview
+    if (!generationInProgress) {
+        updateSvgContainer();
+    }
+}
+
+// Initialize repulsion points UI
+function initRepulsionPoints() {
+    const container = document.getElementById('repulsion-points-container');
+    if (!container) {
+        console.warn('Repulsion points container not found');
+        return;
+    }
+    
+    container.innerHTML = '';
+    
+    defaultConfig.repulsionPoints.forEach((point, index) => {
+        addRepulsionPointUI(point, index);
+    });
+    
+    const addButton = document.getElementById('add-repulsion-point');
+    if (addButton) {
+        addButton.addEventListener('click', () => {
+            const newPoint = {
+                x: Math.floor(config.width / 2),
+                y: Math.floor(config.height / 2),
+                strength: 0.1,
+                radius: 50
+            };
+            
+            addRepulsionPointUI(newPoint);
+            updateRepulsionPoints();
+        });
+    }
+}
+
+// Add a new repulsion point to the UI
+function addRepulsionPointUI(point, index) {
+    const container = document.getElementById('repulsion-points-container');
+    if (!container) {
+        console.warn('Repulsion points container not found');
+        return;
+    }
+    
+    const pointId = index !== undefined ? index : container.children.length;
+    
+    const pointElement = document.createElement('div');
+    pointElement.className = 'repulsion-point';
+    pointElement.dataset.index = pointId;
+    
+    pointElement.innerHTML = `
+        <div class="point-controls">
+            <div class="param-row">
+                <div class="param-label">X</div>
+                <div class="param-control">
+                    <input type="range" class="point-x" min="0" max="${config.width || defaultConfig.width}" value="${point.x}">
+                    <div class="param-value">${point.x}</div>
+                </div>
+            </div>
+            <div class="param-row">
+                <div class="param-label">Y</div>
+                <div class="param-control">
+                    <input type="range" class="point-y" min="0" max="${config.height || defaultConfig.height}" value="${point.y}">
+                    <div class="param-value">${point.y}</div>
+                </div>
+            </div>
+            <div class="param-row">
+                <div class="param-label">Strength</div>
+                <div class="param-control">
+                    <input type="range" class="point-strength" min="0.01" max="0.5" step="0.01" value="${point.strength}">
+                    <div class="param-value">${point.strength}</div>
+                </div>
+            </div>
+            <div class="param-row">
+                <div class="param-label">Radius</div>
+                <div class="param-control">
+                    <input type="range" class="point-radius" min="10" max="200" step="5" value="${point.radius}">
+                    <div class="param-value">${point.radius}</div>
+                </div>
+            </div>
+        </div>
+        <div class="point-actions">
+            <button class="remove-point">Remove</button>
+        </div>
+    `;
+    
+    container.appendChild(pointElement);
+    
+    // Add event listeners for this point's controls
+    const xInput = pointElement.querySelector('.point-x');
+    const yInput = pointElement.querySelector('.point-y');
+    const strengthInput = pointElement.querySelector('.point-strength');
+    const radiusInput = pointElement.querySelector('.point-radius');
+    const xValue = xInput.nextElementSibling;
+    const yValue = yInput.nextElementSibling;
+    const strengthValue = strengthInput.nextElementSibling;
+    const radiusValue = radiusInput.nextElementSibling;
+    
+    // Update values on input
+    xInput.addEventListener('input', () => {
+        xValue.textContent = xInput.value;
+        updateRepulsionPoints();
+    });
+    
+    yInput.addEventListener('input', () => {
+        yValue.textContent = yInput.value;
+        updateRepulsionPoints();
+    });
+    
+    strengthInput.addEventListener('input', () => {
+        strengthValue.textContent = strengthInput.value;
+        updateRepulsionPoints();
+    });
+    
+    radiusInput.addEventListener('input', () => {
+        radiusValue.textContent = radiusInput.value;
+        updateRepulsionPoints();
+    });
+    
+    // Remove point button
+    pointElement.querySelector('.remove-point').addEventListener('click', () => {
+        container.removeChild(pointElement);
+        updateRepulsionPoints();
+    });
+}
+
+// Update the repulsion points configuration from UI
+function updateRepulsionPoints() {
+    const points = [];
+    const pointElements = document.querySelectorAll('.repulsion-point');
+    
+    pointElements.forEach(element => {
+        const xInput = element.querySelector('.point-x');
+        const yInput = element.querySelector('.point-y');
+        const strengthInput = element.querySelector('.point-strength');
+        const radiusInput = element.querySelector('.point-radius');
+        
+        if (xInput && yInput && strengthInput && radiusInput) {
+            const x = parseInt(xInput.value);
+            const y = parseInt(yInput.value);
+            const strength = pazrseFloat(strengthInput.value);
+            const radius = parseInt(radiusInput.value);
+            
+            points.push({ x, y, strength, radius });
+        }
+    });
+    
+    config.repulsionPoints = points;
+    
+    // If we're not generating, update the SVG preview
+    if (!generationInProgress) {
+        updateSvgContainer();
+    }
+}
+
 // Set up event listeners for UI controls
 function setupEventListeners() {
     // Slider inputs
@@ -204,7 +498,7 @@ function setupEventListeners() {
         });
     });
     
-    // Canvas dimensions should update attraction point sliders
+    // Canvas dimensions should update all point sliders
     document.getElementById('width').addEventListener('input', () => {
         const newWidth = parseInt(document.getElementById('width').value);
         document.querySelectorAll('.point-x').forEach(input => {
@@ -313,7 +607,7 @@ function initializeValues() {
 // Update config object from UI values
 function updateConfigFromUI() {
     for (const key in defaultConfig) {
-        if (key === 'attractionPoints') continue;
+        if (key === 'attractionPoints' || key === 'startingPoints' || key === 'repulsionPoints') continue;
         
         const element = document.getElementById(key);
         if (element) {
@@ -326,8 +620,10 @@ function updateConfigFromUI() {
         }
     }
     
-    // Update attraction points separately
+    // Update points separately
     updateAttractionPoints();
+    updateStartingPoints();
+    updateRepulsionPoints();
     
     // Update SVG container dimensions
     if (!generationInProgress) {
@@ -414,21 +710,52 @@ function createSvgElement() {
                 `<circle cx="${point.x}" cy="${point.y}" r="${10 * point.strength}" fill="#996633" opacity="0.2" />`
             ).join('\n            ')}
         </g>
+        <g id="starting-points">
+            ${config.startingPoints.map(point => 
+                `<circle cx="${point.x}" cy="${point.y}" r="8" fill="#00ff00" opacity="0.6" />
+                 <line x1="${point.x}" y1="${point.y}" x2="${point.x + Math.cos(point.angle) * 20}" y2="${point.y + Math.sin(point.angle) * 20}" stroke="#00ff00" stroke-width="2" opacity="0.8" />`
+            ).join('\n            ')}
+        </g>
+        <g id="repulsion-points">
+            ${config.repulsionPoints.map(point => 
+                `<circle cx="${point.x}" cy="${point.y}" r="${point.radius}" fill="#ff0000" opacity="0.1" stroke="#ff0000" stroke-width="2" opacity="0.3" />
+                 <circle cx="${point.x}" cy="${point.y}" r="6" fill="#ff0000" opacity="0.6" />`
+            ).join('\n            ')}
+        </g>
         <g id="hyphae"></g>
     </svg>`;
 }
 
-// Update the visualization of attraction points
+// Update the visualization of all points
 function updateAttractionPointsVisualization() {
     const svg = document.querySelector('#svg-container svg');
     if (!svg) return;
     
+    // Update attraction points
     const attractionPointsGroup = svg.querySelector('#attraction-points');
-    if (!attractionPointsGroup) return;
+    if (attractionPointsGroup) {
+        attractionPointsGroup.innerHTML = config.attractionPoints.map(point => 
+            `<circle cx="${point.x}" cy="${point.y}" r="${10 * point.strength}" fill="#996633" opacity="0.2" />`
+        ).join('\n            ');
+    }
     
-    attractionPointsGroup.innerHTML = config.attractionPoints.map(point => 
-        `<circle cx="${point.x}" cy="${point.y}" r="${10 * point.strength}" fill="#996633" opacity="0.2" />`
-    ).join('\n            ');
+    // Update starting points
+    const startingPointsGroup = svg.querySelector('#starting-points');
+    if (startingPointsGroup) {
+        startingPointsGroup.innerHTML = config.startingPoints.map(point => 
+            `<circle cx="${point.x}" cy="${point.y}" r="8" fill="#00ff00" opacity="0.6" />
+             <line x1="${point.x}" y1="${point.y}" x2="${point.x + Math.cos(point.angle) * 20}" y2="${point.y + Math.sin(point.angle) * 20}" stroke="#00ff00" stroke-width="2" opacity="0.8" />`
+        ).join('\n            ');
+    }
+    
+    // Update repulsion points
+    const repulsionPointsGroup = svg.querySelector('#repulsion-points');
+    if (repulsionPointsGroup) {
+        repulsionPointsGroup.innerHTML = config.repulsionPoints.map(point => 
+            `<circle cx="${point.x}" cy="${point.y}" r="${point.radius}" fill="#ff0000" opacity="0.1" stroke="#ff0000" stroke-width="2" opacity="0.3" />
+             <circle cx="${point.x}" cy="${point.y}" r="6" fill="#ff0000" opacity="0.6" />`
+        ).join('\n            ');
+    }
 }
 
 // Update SVG styles based on current colors and visibility settings
@@ -615,26 +942,67 @@ function updateStatusDisplay(message) {
 
 // Create initial hyphae
 function createInitialHyphae() {
-    // Calculate center area
-    const centerX = config.width / 2;
-    const centerY = config.height / 2;
-    
-    for (let i = 0; i < config.initialHyphae; i++) {
-        // Position in center area with random offset
-        const startX = centerX + (Math.random() * 100 - 50);
-        const startY = centerY + (Math.random() * 100 - 50);
+    // Use custom starting points if available, otherwise fall back to center area
+    if (config.startingPoints && config.startingPoints.length > 0) {
+        // Create hyphae from each starting point
+        config.startingPoints.forEach(startPoint => {
+            const newHypha = createHypha(startPoint.x, startPoint.y, startPoint.angle);
+            
+            // Occasionally create stunted or accelerated initial hyphae (40% chance)
+            if (Math.random() < 0.4) {
+                newHypha.growth *= Math.random() < 0.5 ? 
+                                0.6 + Math.random() * 0.2 : // Stunted (30-40% normal growth)
+                                1.3 + Math.random() * 0.3;  // Accelerated (130-160% normal growth)
+            }
+        });
         
-        // Random angle in all directions
-        const startAngle = Math.random() * Math.PI * 2;
+        // If we need more hyphae than starting points, create additional ones randomly
+        const remainingHyphae = config.initialHyphae - config.startingPoints.length;
+        if (remainingHyphae > 0) {
+            const centerX = config.width / 2;
+            const centerY = config.height / 2;
+            
+            for (let i = 0; i < remainingHyphae; i++) {
+                // Position in center area with random offset
+                const startX = centerX + (Math.random() * 100 - 50);
+                const startY = centerY + (Math.random() * 100 - 50);
+                
+                // Random angle in all directions
+                const startAngle = Math.random() * Math.PI * 2;
+                
+                // Create initial hypha with variable growth rates for more diversity
+                const newHypha = createHypha(startX, startY, startAngle);
+                
+                // Occasionally create stunted or accelerated initial hyphae (40% chance)
+                if (Math.random() < 0.4) {
+                    newHypha.growth *= Math.random() < 0.5 ? 
+                                    0.6 + Math.random() * 0.2 : // Stunted (30-40% normal growth)
+                                    1.3 + Math.random() * 0.3;  // Accelerated (130-160% normal growth)
+                }
+            }
+        }
+    } else {
+        // Fallback to original center area behavior
+        const centerX = config.width / 2;
+        const centerY = config.height / 2;
         
-        // Create initial hypha with variable growth rates for more diversity
-        const newHypha = createHypha(startX, startY, startAngle);
-        
-        // Occasionally create stunted or accelerated initial hyphae (40% chance)
-        if (Math.random() < 0.4) {
-            newHypha.growth *= Math.random() < 0.5 ? 
-                            0.6 + Math.random() * 0.2 : // Stunted (30-40% normal growth)
-                            1.3 + Math.random() * 0.3;  // Accelerated (130-160% normal growth)
+        for (let i = 0; i < config.initialHyphae; i++) {
+            // Position in center area with random offset
+            const startX = centerX + (Math.random() * 100 - 50);
+            const startY = centerY + (Math.random() * 100 - 50);
+            
+            // Random angle in all directions
+            const startAngle = Math.random() * Math.PI * 2;
+            
+            // Create initial hypha with variable growth rates for more diversity
+            const newHypha = createHypha(startX, startY, startAngle);
+            
+            // Occasionally create stunted or accelerated initial hyphae (40% chance)
+            if (Math.random() < 0.4) {
+                newHypha.growth *= Math.random() < 0.5 ? 
+                                0.6 + Math.random() * 0.2 : // Stunted (30-40% normal growth)
+                                1.3 + Math.random() * 0.3;  // Accelerated (130-160% normal growth)
+            }
         }
     }
 }
@@ -741,6 +1109,28 @@ function calculateAttractionForce(x, y) {
     return { x: forceX, y: forceY };
 }
 
+// Calculate the repulsion force from repulsion points
+function calculateRepulsionForce(x, y) {
+    let forceX = 0;
+    let forceY = 0;
+    
+    for (const point of config.repulsionPoints) {
+        const dx = x - point.x;
+        const dy = y - point.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        
+        if (distance > 0 && distance < point.radius) {
+            // Stronger repulsion when closer to the center of the repulsion point
+            const normalizedDistance = distance / point.radius;
+            const force = point.strength * (1 - normalizedDistance) / Math.pow(distance, 1.2);
+            forceX += dx / distance * force;
+            forceY += dy / distance * force;
+        }
+    }
+    
+    return { x: forceX, y: forceY };
+}
+
 // Grow the hypha one step
 function growHypha(hypha) {
     // Increased randomness factor for more chaotic growth
@@ -754,16 +1144,23 @@ function growHypha(hypha) {
     const chaosAmplitude = Math.PI/1.8;
     const chaosFactor = Math.random() < chaosProbability ? (Math.random() * chaosAmplitude - chaosAmplitude/2) : 0;
     
-    // Calculate attraction force with reduced influence
+    // Calculate attraction and repulsion forces
     const attraction = calculateAttractionForce(hypha.x, hypha.y);
+    const repulsion = calculateRepulsionForce(hypha.x, hypha.y);
+    
+    // Combine forces
+    const combinedForce = {
+        x: attraction.x + repulsion.x,
+        y: attraction.y + repulsion.y
+    };
     
     // Occasionally reverse attraction influence for even more chaos (10% chance)
-    const attractionMultiplier = Math.random() < 0.1 ? -0.015 : 0.015;
+    const forceMultiplier = Math.random() < 0.1 ? -0.015 : 0.015;
     
-    // Update angle based on attraction and increased randomness
-    const attractionAngle = Math.atan2(attraction.y, attraction.x);
-    const angleDiff = (attractionAngle - hypha.angle + Math.PI * 3) % (Math.PI * 2) - Math.PI;
-    hypha.angle += (angleDiff * attractionMultiplier) + randomAngle + chaosFactor;
+    // Update angle based on combined forces and increased randomness
+    const forceAngle = Math.atan2(combinedForce.y, combinedForce.x);
+    const angleDiff = (forceAngle - hypha.angle + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+    hypha.angle += (angleDiff * forceMultiplier) + randomAngle + chaosFactor;
     
     // Random growth speed variations with wider range for more natural appearance
     const speedVariation = 0.6 + Math.random() * 1.0;
@@ -952,11 +1349,11 @@ function randomizeParameters() {
     document.getElementById('spitzenkorper-preview').style.backgroundColor = document.getElementById('spitzenkorper-color').value;
     
     // Randomize attraction points
-    const pointCount = randomInt(1, 5);
-    const container = document.getElementById('attraction-points-container');
-    container.innerHTML = '';
+    const attractionPointCount = randomInt(1, 5);
+    const attractionContainer = document.getElementById('attraction-points-container');
+    attractionContainer.innerHTML = '';
     
-    for (let i = 0; i < pointCount; i++) {
+    for (let i = 0; i < attractionPointCount; i++) {
         const point = {
             x: randomInt(200, 1100),
             y: randomInt(50, 750),
@@ -964,6 +1361,41 @@ function randomizeParameters() {
         };
         
         addAttractionPointUI(point, i);
+    }
+    
+    // Randomize starting points
+    const startingPointCount = randomInt(1, 4);
+    const startingContainer = document.getElementById('starting-points-container');
+    if (startingContainer) {
+        startingContainer.innerHTML = '';
+        
+        for (let i = 0; i < startingPointCount; i++) {
+            const point = {
+                x: randomInt(100, 1100),
+                y: randomInt(50, 750),
+                angle: randomFloat(0, Math.PI * 2)
+            };
+            
+            addStartingPointUI(point, i);
+        }
+    }
+    
+    // Randomize repulsion points
+    const repulsionPointCount = randomInt(0, 3);
+    const repulsionContainer = document.getElementById('repulsion-points-container');
+    if (repulsionContainer) {
+        repulsionContainer.innerHTML = '';
+        
+        for (let i = 0; i < repulsionPointCount; i++) {
+            const point = {
+                x: randomInt(200, 1000),
+                y: randomInt(100, 700),
+                strength: randomFloat(0.05, 0.3).toFixed(2),
+                radius: randomInt(30, 150)
+            };
+            
+            addRepulsionPointUI(point, i);
+        }
     }
     
     // Update config from UI
@@ -978,6 +1410,31 @@ function exportSvg() {
     
     // Create a copy of the SVG element
     const svgCopy = svgElement.cloneNode(true);
+    
+    // Remove elements that are disabled based on visibility settings
+    if (!visibilitySettings.septa) {
+        // Remove all septa elements
+        const septaElements = svgCopy.querySelectorAll('.septa');
+        septaElements.forEach(element => element.remove());
+    }
+    
+    if (!visibilitySettings.tips) {
+        // Remove all tip elements
+        const tipElements = svgCopy.querySelectorAll('.tip');
+        tipElements.forEach(element => element.remove());
+    }
+    
+    if (!visibilitySettings.spitzenkorper) {
+        // Remove all spitzenkorper elements
+        const spitzenkorperElements = svgCopy.querySelectorAll('.spitzenkorper');
+        spitzenkorperElements.forEach(element => element.remove());
+    }
+    
+    if (!visibilitySettings.hyphae) {
+        // Remove all hypha elements
+        const hyphaElements = svgCopy.querySelectorAll('.hypha');
+        hyphaElements.forEach(element => element.remove());
+    }
     
     // Convert to string
     const serializer = new XMLSerializer();
