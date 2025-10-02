@@ -458,7 +458,7 @@ function updateRepulsionPoints() {
         if (xInput && yInput && strengthInput && radiusInput) {
             const x = parseInt(xInput.value);
             const y = parseInt(yInput.value);
-            const strength = pazrseFloat(strengthInput.value);
+            const strength = parseFloat(strengthInput.value);
             const radius = parseInt(radiusInput.value);
             
             points.push({ x, y, strength, radius });
