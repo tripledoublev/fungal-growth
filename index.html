@@ -138,6 +138,8 @@
         .param-group.collapsed .visibility-toggles,
         .param-group.collapsed .color-controls,
         .param-group.collapsed .attraction-point,
+        .param-group.collapsed .starting-point,
+        .param-group.collapsed .repulsion-point,
         .param-group.collapsed .add-point {
             display: none;
         }
@@ -259,7 +261,9 @@
             margin: 0;
         }
         
-        .attraction-point {
+        .attraction-point,
+        .starting-point,
+        .repulsion-point {
             display: flex;
             flex-direction: column;
             border: 1px solid #eee;
@@ -461,11 +465,27 @@
                     </div>
                     
                     <div class="param-group">
+                        <h3>Starting Points</h3>
+                        <div id="starting-points-container">
+                            <!-- JavaScript will generate starting point controls here -->
+                        </div>
+                        <button id="add-starting-point" class="add-point">+ Add Starting Point</button>
+                    </div>
+                    
+                    <div class="param-group">
                         <h3>Attraction Points</h3>
                         <div id="attraction-points-container">
                             <!-- JavaScript will generate attraction point controls here -->
                         </div>
                         <button id="add-attraction-point" class="add-point">+ Add Attraction Point</button>
+                    </div>
+                    
+                    <div class="param-group">
+                        <h3>Repulsion Points</h3>
+                        <div id="repulsion-points-container">
+                            <!-- JavaScript will generate repulsion point controls here -->
+                        </div>
+                        <button id="add-repulsion-point" class="add-point">+ Add Repulsion Point</button>
                     </div>
                     
                     <div class="param-group">
